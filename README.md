@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="packages/web/src/assets/lander/screenshot.png" alt="OpenCode terminal UI running an agent workflow" width="100%">
+  <img src="packages/web/src/assets/lander/screenshot.png" alt="ULMCode terminal UI running a security operation" width="100%">
 </p>
 
 <p align="center">
@@ -17,9 +17,15 @@
 
 # ULMCode
 
-**ULMCode is an OpenCode fork for guided, authorized security operations.** It turns an agent chat into an operation system: plans become durable artifacts, long work runs through supervised lanes, evidence is normalized before it becomes a finding, and final reports must pass strict gates before handoff.
+**ULMCode is an AI agent system for guided, authorized security operations (penetration testing).** It turns an agent chat into an operation system: plans become durable artifacts, long work runs through supervised lanes, evidence is normalized before it becomes a finding, and final reports must pass strict gates before handoff.
 
-This is not a prompt pack. It is a security operations layer for OpenCode.
+This is not a prompt pack, and not a reskin. It is a security operations system: the scheduler, operation artifacts, evidence pipeline, specialist agents and report gates are ULMCode's own.
+
+## Why it is built on OpenCode
+
+The hard part of agentic security work is not the chat loop. It is keeping a multi-day operation honest: durable plans, supervised long-running work, evidence before claims, and a deliverable that survives review. So ULMCode deliberately reuses [OpenCode](https://github.com/sst/opencode)'s proven, open-source agent harness (the CLI, model provider connections, tool calling and sessions) instead of rebuilding one from scratch, and spends its effort on the security layer on top. Keeping that harness upstream-compatible also means ULMCode gets OpenCode's model and provider improvements for free. A V2 rewrite on OpenCode V2 is in progress.
+
+ULMCode is developed by [Trevor Rosato](https://trevorrosato.com) and supported by [AenTech](https://aeneastech.com), which uses it on approved engagements.
 
 ## The Product Bet
 
