@@ -86,6 +86,19 @@ import { FindingRecordTool } from "./finding_record"
 import { IdentityGraphTool } from "./identity_graph"
 import { PersonProfileTool } from "./person_profile"
 import { TaskStatusTool } from "./task_status"
+import { OperationGoalTool } from "./operation_goal"
+import { OperationMemoryTool } from "./operation_memory"
+import { OperationGapAuditTool } from "./operation_gap_audit"
+import { OperationSuperviseTool } from "./operation_supervise"
+import { OperationTemplateTool } from "./operation_template"
+import { OperationAlertTool } from "./operation_alert"
+import { AssetGraphTool } from "./asset_graph"
+import { AttackChainTool } from "./attack_chain"
+import { BrowserEvidenceTool } from "./browser_evidence"
+import { EvalScorecardTool } from "./eval_scorecard"
+import { OutputNormalizeTool } from "./output_normalize"
+import { TaskListTool } from "./task_list"
+import { ToolInventoryTool } from "./tool_inventory"
 
 export function webSearchEnabled(providerID: ProviderV2.ID, flags = { exa: false, parallel: false }) {
   return providerID === ProviderV2.ID.opencode || flags.exa || flags.parallel
@@ -172,6 +185,19 @@ export const layer = Layer.effect(
     const evidenceNormalize = yield* EvidenceNormalizeTool
     const toolAcquire = yield* ToolAcquireTool
     const laptopPreflight = yield* LaptopPreflightTool
+    const operationGoal = yield* OperationGoalTool
+    const operationMemory = yield* OperationMemoryTool
+    const operationGapAudit = yield* OperationGapAuditTool
+    const operationSupervise = yield* OperationSuperviseTool
+    const operationTemplate = yield* OperationTemplateTool
+    const operationAlert = yield* OperationAlertTool
+    const assetGraph = yield* AssetGraphTool
+    const attackChain = yield* AttackChainTool
+    const browserEvidence = yield* BrowserEvidenceTool
+    const evalScorecard = yield* EvalScorecardTool
+    const outputNormalize = yield* OutputNormalizeTool
+    const taskList = yield* TaskListTool
+    const toolInventory = yield* ToolInventoryTool
     const agent = yield* Agent.Service
 
     const state = yield* InstanceState.make<State>(
@@ -290,6 +316,19 @@ export const layer = Layer.effect(
           plan: Tool.init(plan),
         })
         const ulm = yield* Effect.all({
+          tool_inventory: Tool.init(toolInventory),
+          task_list: Tool.init(taskList),
+          output_normalize: Tool.init(outputNormalize),
+          eval_scorecard: Tool.init(evalScorecard),
+          browser_evidence: Tool.init(browserEvidence),
+          attack_chain: Tool.init(attackChain),
+          asset_graph: Tool.init(assetGraph),
+          operation_alert: Tool.init(operationAlert),
+          operation_template: Tool.init(operationTemplate),
+          operation_supervise: Tool.init(operationSupervise),
+          operation_gap_audit: Tool.init(operationGapAudit),
+          operation_memory: Tool.init(operationMemory),
+          operation_goal: Tool.init(operationGoal),
           district_profile: Tool.init(districtProfile),
           evidence_record: Tool.init(evidenceRecord),
           finding_record: Tool.init(findingRecord),
@@ -342,6 +381,19 @@ export const layer = Layer.effect(
             tool.search,
             tool.skill,
             tool.patch,
+            ulm.operation_goal,
+            ulm.operation_memory,
+            ulm.operation_gap_audit,
+            ulm.operation_supervise,
+            ulm.operation_template,
+            ulm.operation_alert,
+            ulm.asset_graph,
+            ulm.attack_chain,
+            ulm.browser_evidence,
+            ulm.eval_scorecard,
+            ulm.output_normalize,
+            ulm.task_list,
+            ulm.tool_inventory,
             ulm.district_profile,
             ulm.evidence_record,
             ulm.finding_record,

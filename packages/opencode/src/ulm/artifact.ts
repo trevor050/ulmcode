@@ -230,6 +230,7 @@ export type ReportLintResult = {
   checkedAt: string
   gaps: string[]
   repairHints: string[]
+  warnings?: string[]
   counts: {
     findings: number
     reportReady: number
@@ -472,6 +473,7 @@ export type OperationAuditResult = {
       ok: boolean
       status: "ready" | "attention_required"
       gaps: string[]
+      warnings?: string[]
       counts: ReportLintResult["counts"]
       gates?: {
         minOutlineTargetPages?: number
@@ -2045,6 +2047,7 @@ export async function buildOperationAudit(
         status: finalHandoff.ok ? "ready" : "attention_required",
         gaps: finalHandoff.gaps,
         counts: finalHandoff.counts,
+        warnings: finalHandoff.warnings,
         gates: {
           minOutlineTargetPages,
           minPdfPages,
@@ -3013,7 +3016,6 @@ function buildStyledPdf(input: {
   operationID: string
   operation?: OperationRecord
   reportHtml: string
-  minPages?: number
 }) {
   const blocks = htmlToPdfBlocks(input.reportHtml)
   const pages: string[][] = [[]]
@@ -3097,32 +3099,6 @@ function buildStyledPdf(input: {
       if (y === pageTop) drawHeader()
     }
     y -= font.after
-  }
-
-  while (input.minPages && pages.length < input.minPages) {
-    newPage()
-    drawHeader()
-    current().push(
-      drawTextLine({
-        text: `${input.title} - continued`,
-        x: marginX,
-        y,
-        font: "F2",
-        size: 18,
-        color: "0.07 0.08 0.1 rg",
-      }),
-    )
-    y -= 30
-    current().push(
-      drawTextLine({
-        text: "This page is reserved for audience-specific notes, approvals, and remediation tracking during handoff.",
-        x: marginX,
-        y,
-        font: "F1",
-        size: 11,
-        color: "0.34 0.38 0.44 rg",
-      }),
-    )
   }
 
   const objects: string[] = []
@@ -5035,11 +5011,16 @@ export async function lintReport(
       )
   }
 
+  // Page count describes report depth; it must never force the renderer to fabricate content.
+  const pageMinimum = /^deliverables\/final\/[^/]+\.pdf has \d+ pages, expected at least \d+$/
+  const warnings = gaps.filter((gap) => pageMinimum.test(gap))
+  const blockers = gaps.filter((gap) => !pageMinimum.test(gap))
   return {
     operationID: slug(operationID, "operation"),
-    ok: gaps.length === 0,
+    ok: blockers.length === 0,
     checkedAt: new Date().toISOString(),
-    gaps,
+    gaps: blockers,
+    warnings,
     repairHints: reportLintRepairHints(gaps),
     counts,
   }
@@ -6057,11 +6038,10 @@ export async function renderReport(worktree: string, input: ReportRenderInput): 
   const sanitizedCehTechnicalReport = finalArtifactMap.get("deliverables/final/ceh-technical-report.md") as string
   const sanitizedUlmTeamReport = finalArtifactMap.get("deliverables/final/ulm-team-report.md") as string
   const sanitizedRuntimeSummary = finalArtifactMap.get("deliverables/final/runtime-summary.md") as string
-  const minMainReportPages = reportOutlineTargetFloor(plan)
 
   await fs.mkdir(internalReviewDir, { recursive: true })
   await fs.writeFile(htmlPath, sanitizedHtml)
-  await fs.writeFile(pdfPath, buildStyledPdf({ title, operationID, operation, reportHtml: sanitizedHtml, minPages: minMainReportPages }))
+  await fs.writeFile(pdfPath, buildStyledPdf({ title, operationID, operation, reportHtml: sanitizedHtml }))
   await fs.writeFile(readmePath, sanitizedReadme)
   await writeJson(findingsJsonPath, sanitizedFindingsJson)
   await writeJson(evidenceIndexPath, sanitizedEvidenceIndex)
@@ -6078,7 +6058,6 @@ export async function renderReport(worktree: string, input: ReportRenderInput): 
       operationID,
       operation,
       reportHtml: audienceReportHtml({ title: "Board Report", markdown: sanitizedBoardReport }),
-      minPages: 2,
     }),
   )
   await fs.writeFile(cehTechnicalReportPath, sanitizedCehTechnicalReport)
@@ -6089,7 +6068,6 @@ export async function renderReport(worktree: string, input: ReportRenderInput): 
       operationID,
       operation,
       reportHtml: audienceReportHtml({ title: "CEH Technical Report", markdown: sanitizedCehTechnicalReport }),
-      minPages: 3,
     }),
   )
   await fs.writeFile(ulmTeamReportPath, sanitizedUlmTeamReport)
@@ -6100,7 +6078,6 @@ export async function renderReport(worktree: string, input: ReportRenderInput): 
       operationID,
       operation,
       reportHtml: audienceReportHtml({ title: "ULMCode Team Report", markdown: sanitizedUlmTeamReport }),
-      minPages: 2,
     }),
   )
   await fs.writeFile(runtimeSummaryMarkdownPath, sanitizedRuntimeSummary)

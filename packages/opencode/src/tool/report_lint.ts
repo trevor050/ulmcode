@@ -39,7 +39,7 @@ export const Parameters = Schema.Struct({
     description: "Minimum word count for each validated/report-ready finding section when a report file exists.",
   }),
   minPdfPages: Schema.optional(Schema.Number).annotate({
-    description: "Minimum rendered page count required in deliverables/final/report.pdf.",
+    description: "Warn when deliverables/final/report.pdf has fewer rendered pages than this target.",
   }),
   finalHandoff: Schema.optional(Schema.Boolean).annotate({
     description:

@@ -1971,14 +1971,15 @@ describe("ULM artifact ledger", () => {
     lint = await lintReport(worktree, "school", { finalHandoff: true })
     expect(lint.gaps).not.toContain("deliverables/final/report.pdf has 1 pages, expected at least 2")
     lint = await lintReport(worktree, "school", { finalHandoff: true, minPdfPages: 2 })
-    expect(lint.ok).toBe(false)
-    expect(lint.gaps).toContain("deliverables/final/report.pdf has 1 pages, expected at least 2")
+    expect(lint.ok).toBe(true)
+    expect(lint.warnings).toContain("deliverables/final/report.pdf has 1 pages, expected at least 2")
     expect(lint.repairHints).toContain(
       "Main PDF is 1 page short. Add at least 450 words of substantive stakeholder-useful appendix, remediation, validation, or operator-handoff content to reports/report.md, then run report_render and rerun report_lint with the same gates. Do not add blank, reserved, placeholder, or render-padding pages.",
     )
     const audit = await buildOperationAudit(worktree, "school", { finalHandoff: true, minPdfPages: 2 })
     expect(audit.ok).toBe(false)
-    expect(audit.blockers).toContain("final_handoff: deliverables/final/report.pdf has 1 pages, expected at least 2")
+    expect(audit.blockers).not.toContain("final_handoff: deliverables/final/report.pdf has 1 pages, expected at least 2")
+    expect(audit.checks.finalHandoff.warnings).toContain("deliverables/final/report.pdf has 1 pages, expected at least 2")
     expect(audit.checks.finalHandoff.gates?.minPdfPages).toBe(2)
 
     await renderReport(worktree, { operationID: "school", title: "Assessment Report" })
@@ -1996,8 +1997,8 @@ describe("ULM artifact ledger", () => {
       "%PDF-1.4\n% /ULMCodeRenderer (styled-html)\n2 0 obj\n<< /Type /Pages /Kids [] /Count 1 >>\nendobj\n%%EOF\n",
     )
     lint = await lintReport(worktree, "school", { finalHandoff: true })
-    expect(lint.ok).toBe(false)
-    expect(lint.gaps).toContain("deliverables/final/ulm-team-report.pdf has 1 pages, expected at least 2")
+    expect(lint.ok).toBe(true)
+    expect(lint.warnings).toContain("deliverables/final/ulm-team-report.pdf has 1 pages, expected at least 2")
 
     await renderReport(worktree, { operationID: "school", title: "Assessment Report" })
     await fs.writeFile(
@@ -2321,6 +2322,45 @@ describe("ULM artifact ledger", () => {
     expect(await fs.readFile(rendered.boardReportPdf, "utf8")).toStartWith("%PDF-")
     expect(await fs.readFile(rendered.cehTechnicalReportPdf, "utf8")).toStartWith("%PDF-")
     expect(await fs.readFile(rendered.ulmTeamReportPdf, "utf8")).toStartWith("%PDF-")
+  })
+
+  test("renders only content pages regardless of long-run or stakeholder page floors", async () => {
+    const worktree = await tmpdir()
+    await writeOperationCheckpoint(worktree, {
+      operationID: "thin-report",
+      objective: "Authorized assessment",
+      stage: "handoff",
+      status: "complete",
+      summary: "A short, evidence-limited report.",
+    })
+    const baseline = await renderReport(worktree, { operationID: "thin-report" })
+    const count = (pdf: string) => Number(pdf.match(/\/Type \/Pages[\s\S]*?\/Count (\d+)/)?.[1])
+    const baselinePages = count(await fs.readFile(baseline.pdf, "utf8"))
+    expect(baselinePages).toBeGreaterThan(0)
+    expect(baselinePages).toBeLessThan(50)
+    for (const plan of [
+      { timeBudget: { targetHours: 20 } },
+      { templateName: "school-laptop-48h", timeBudget: { targetHours: 48 } },
+    ]) {
+      await fs.mkdir(path.join(operationPath(worktree, "thin-report"), "plans"), { recursive: true })
+      await fs.writeFile(
+        path.join(operationPath(worktree, "thin-report"), "plans", "operation-plan.json"),
+        JSON.stringify(plan),
+      )
+      const rendered = await renderReport(worktree, { operationID: "thin-report" })
+      const pdf = await fs.readFile(rendered.pdf, "utf8")
+      expect(count(pdf)).toBe(baselinePages)
+      for (const file of [
+        rendered.pdf,
+        rendered.boardReportPdf,
+        rendered.cehTechnicalReportPdf,
+        rendered.ulmTeamReportPdf,
+      ]) {
+        const body = await fs.readFile(file, "utf8")
+        expect(body).not.toContain(" - continued")
+        expect(body).not.toContain("This page is reserved")
+      }
+    }
   })
 
   test("rendered reports preserve authored report markdown", async () => {
