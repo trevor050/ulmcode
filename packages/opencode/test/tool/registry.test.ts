@@ -13,6 +13,7 @@ import { Config } from "@/config/config"
 import { Plugin } from "@/plugin"
 import { Agent } from "@/agent/agent"
 import { InstanceState } from "@/effect/instance-state"
+import { Instance } from "@/project/instance"
 
 import { ToolJsonSchema } from "@/tool/json-schema"
 import { MessageID, SessionID } from "@/session/schema"
@@ -89,6 +90,59 @@ describe("tool.registry", () => {
       }
       expect(missing).toEqual([])
     }),
+  )
+
+  it.instance(
+    "executes restored goal and memory tools through the registry",
+    () =>
+      Effect.gen(function* () {
+        const registry = yield* ToolRegistry.Service
+        const tools = yield* registry.all()
+        const goal = tools.find((tool) => tool.id === "operation_goal")
+        const memory = tools.find((tool) => tool.id === "operation_memory")
+        if (!goal || !memory) throw new Error("operation tools missing")
+        const ctx = {
+          sessionID: SessionID.make("ses_registry-operation"),
+          messageID: MessageID.make("msg_registry-operation"),
+          agent: "pentest",
+          abort: new AbortController().signal,
+          messages: [],
+          metadata: () => Effect.void,
+          ask: () => Effect.void,
+        }
+        // ULM tools still use the legacy instance ALS boundary as well as Effect's InstanceRef.
+        const instance = yield* InstanceState.context
+        const services = yield* Effect.context()
+        yield* Effect.promise(() =>
+          Instance.restore(instance, () =>
+            Effect.runPromise(
+              Effect.gen(function* () {
+                const created = yield* goal.execute(
+                  {
+                    action: "create",
+                    operationID: "registry-operation",
+                    objective: "Authorized synthetic registry test",
+                  },
+                  ctx,
+                )
+                expect(created.metadata.created).toBe(true)
+                const written = yield* memory.execute(
+                  {
+                    action: "append",
+                    operationID: "registry-operation",
+                    note: "Use synthetic targets only.",
+                  },
+                  ctx,
+                )
+                expect(written.metadata.updated).toBe(true)
+                const read = yield* memory.execute({ action: "read", operationID: "registry-operation" }, ctx)
+                expect(read.output).toContain("Use synthetic targets only.")
+              }).pipe(Effect.provide(services)),
+            ),
+          ),
+        )
+      }),
+    { git: true },
   )
 
   it.instance("exposes task_status for background operation polling", () =>

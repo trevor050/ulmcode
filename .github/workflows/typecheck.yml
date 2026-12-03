@@ -24,3 +24,8 @@ jobs:
       - name: Run typecheck (fork compatibility)
         if: github.repository != 'anomalyco/opencode'
         run: bun turbo typecheck --filter='@opencode-ai/sdk' --filter='@opencode-ai/plugin' --filter='@opencode-ai/ui'
+
+      - name: Run ULM core typecheck
+        if: github.repository == 'trevor050/ulmcode'
+        working-directory: packages/opencode
+        run: bun typecheck

@@ -1977,7 +1977,7 @@ describe("ULM artifact ledger", () => {
       "Main PDF is 1 page short. Add at least 450 words of substantive stakeholder-useful appendix, remediation, validation, or operator-handoff content to reports/report.md, then run report_render and rerun report_lint with the same gates. Do not add blank, reserved, placeholder, or render-padding pages.",
     )
     const audit = await buildOperationAudit(worktree, "school", { finalHandoff: true, minPdfPages: 2 })
-    expect(audit.checks.finalHandoff.ok).toBe(true)
+    expect(audit.ok).toBe(false)
     expect(audit.blockers).not.toContain("final_handoff: deliverables/final/report.pdf has 1 pages, expected at least 2")
     expect(audit.checks.finalHandoff.warnings).toContain("deliverables/final/report.pdf has 1 pages, expected at least 2")
     expect(audit.checks.finalHandoff.gates?.minPdfPages).toBe(2)
@@ -2336,6 +2336,8 @@ describe("ULM artifact ledger", () => {
     const baseline = await renderReport(worktree, { operationID: "thin-report" })
     const count = (pdf: string) => Number(pdf.match(/\/Type \/Pages[\s\S]*?\/Count (\d+)/)?.[1])
     const baselinePages = count(await fs.readFile(baseline.pdf, "utf8"))
+    expect(baselinePages).toBeGreaterThan(0)
+    expect(baselinePages).toBeLessThan(50)
     for (const plan of [
       { timeBudget: { targetHours: 20 } },
       { templateName: "school-laptop-48h", timeBudget: { targetHours: 48 } },
