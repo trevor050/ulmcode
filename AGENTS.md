@@ -7,8 +7,7 @@ This file is for future agents working in this repo. Keep notes that prevent rea
 - To regenerate the legacy JavaScript SDK, run `./packages/sdk/js/script/build.ts`.
 - After changing the public Protocol or Server `HttpApi`, run `bun run generate` from `packages/client`. Do not edit `src/generated` or `src/generated-effect` directly.
 - Keep runtime dependencies directed from Schema to Core and Protocol, then from Core and Protocol to Server. Client runtime code may depend on Schema and Protocol but never Core or Server; `sdk-next` composes Client, Core, and Server.
-- The default branch in this repo is `dev`.
-- Local `main` ref may not exist; use `dev` or `origin/dev` for diffs.
+- The fork default branch is `main`; branch fixes from `origin/main`.
 
 ## Branch Names
 
@@ -41,7 +40,7 @@ Examples: `fix(tui): simplify thinking toggle styling`, `docs: update contributi
 - Real repo/worktree root: `/Users/trevorrosato/codeprojects/ULMcode/opencode`. The outer `/Users/trevorrosato/codeprojects/ULMcode` folder is a wrapper with a `.git` pointer into this checkout, so git can appear to work from both places while tracked paths are relative to `opencode/`.
 - ULMCode is a customized OpenCode fork for guided, authorized internal pentest orchestration: plan-first operation flow, durable artifacts, subagents, runtime supervision, and final report packages.
 - Main implementation surfaces: `packages/opencode` for runtime/tools/agents, `packages/app` for the web UI, `packages/desktop` for Electron, `packages/llm` for provider/runtime LLM primitives, and `tools/ulmcode-profile` for the isolated pentest profile.
-- Default upstream branch is `dev`; local `main` may not exist. Use `dev`, `origin/dev`, or the relevant worktree branch for comparisons.
+- Upstream uses `dev`; this fork uses `main`.
 - OpenCode upstream is mature. For ULM-specific bugs, suspect fork glue, profile wiring, desktop packaging, env defaults, operation tooling, or integration code before blaming upstream.
 - Regenerate the JS SDK after changing HttpApi route surfaces such as `/ulm/operation` or `/api/model`: `./packages/sdk/js/script/build.ts`.
 
@@ -82,7 +81,7 @@ Examples: `fix(tui): simplify thinking toggle styling`, `docs: update contributi
 - `deliverables/final/` is the human handoff folder. It should be generated from canonical operation artifacts, not hand-patched after lint failures.
 - If `report_lint`, `operation_audit`, or lane completion reports stale/missing final artifacts, fix source operation artifacts, rerun `report_render`, rerun `runtime_summary`, then retry the gate.
 - Final handoff checks are intentionally strict: exact manifest paths, operation id matches, parseable JSON, styled HTML/PDF, stakeholder PDFs, runtime summary copy, evidence/finding reverse links, safe content, and non-stale audit ordering.
-- Final gate knobs are floors, not a way to grade yourself easier. For 20h+ runs expect about 50+ outline/PDF pages; `school-laptop-48h` expects 75.
+- Long-run outline targets remain 50 pages for 20h+ and 75 for `school-laptop-48h`. Render only real content; PDF page minimums are lint warnings, never padding or handoff blockers.
 - Do not pass report gates with page padding or duplicate/overlapping findings. Expand with evidence-backed analysis, remediation worksheets, validation guidance, and useful appendices.
 - Report quality includes visual/editorial quality, not just length. `report_writer` should avoid table spam, run a design pass on rendered `deliverables/final/report.html`, and expect cover/TOC/metric cards/finding cards/roadmap/evidence scan paths before handoff.
 - Finding-section lint should match the actual finding title first and only match finding IDs on subordinate headings. A top-level report title or operation id can contain the finding id and must not satisfy the per-finding word-count gate.

@@ -62,6 +62,35 @@ afterEach(async () => {
 })
 
 describe("tool.registry", () => {
+  it.instance("registers every native tool module unless explicitly excluded", () =>
+    Effect.gen(function* () {
+      // Conditional upstream tools are intentionally absent in the default test runtime.
+      // Any intentionally unregistered ULM tool must be listed here with a reason.
+      const intentionallyUnregistered: Record<string, string> = {
+        lsp: "Enabled by experimentalLspTool",
+        plan_exit: "Enabled by experimentalPlanMode in the CLI",
+        question: "Enabled for interactive clients or enableQuestionTool",
+      }
+      const directory = fileURLToPath(new URL("../../src/tool/", import.meta.url))
+      const files = yield* Effect.promise(() => fs.readdir(directory))
+      const registry = yield* ToolRegistry.Service
+      const ids = yield* registry.ids()
+      const missing: string[] = []
+      for (const file of files.filter((file) => file.endsWith(".ts"))) {
+        const source = yield* Effect.promise(() => fs.readFile(path.join(directory, file), "utf8"))
+        const exports = [...source.matchAll(/export const (\w+Tool) = Tool\.define/g)]
+        if (!exports.length) continue
+        const module = yield* Effect.promise(() => import(pathToFileURL(path.join(directory, file)).href))
+        for (const match of exports) {
+          const id: unknown = module[match[1]!]?.id
+          expect(typeof id).toBe("string")
+          if (typeof id === "string" && !ids.includes(id) && !intentionallyUnregistered[id]) missing.push(id)
+        }
+      }
+      expect(missing).toEqual([])
+    }),
+  )
+
   it.instance("exposes task_status for background operation polling", () =>
     Effect.gen(function* () {
       const registry = yield* ToolRegistry.Service

@@ -372,7 +372,7 @@ The test layers check different things. Most of them are deterministic and do no
 
 Core typecheck: `bun run --cwd packages/opencode typecheck`.
 
-CI status: there is currently no passing required check on this repository. The `ulm-harness` workflow (which ran the structural harness tier) was disabled by GitHub for inactivity after its last run on 2026-08-28, and the inherited `test` workflow targets runners that are not available here. Run the commands above locally before merging.
+CI uses GitHub-hosted Linux and Windows runners for `test`. The `ulm-harness` workflow runs structural fast checks on pull requests and fast/chaos checks on manual dispatch. Upstream-only maintenance workflows are skipped on this fork. These checks do not establish live-operation or runtime scope-enforcement coverage.
 
 ## Relationship To OpenCode
 
